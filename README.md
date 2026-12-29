@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # 🤖 Muse AI Clone
 
 A pixel-perfect, universal React Native application for **Muse AI** and companion **Cooper** — an autonomous AI agent for recurring tasks, workflows, and goals.
@@ -64,3 +65,7 @@ npx tsc --noEmit
 - **Icons:** `@hugeicons/react-native` & `@hugeicons/core-free-icons`
 - **Vectors:** `react-native-svg`
 - **Safe Area:** `react-native-safe-area-context`
+=======
+# Personal-AI-Agent
+This is a project of a React Native app, a clone version of Muse.
+>>>>>>> origin/main
