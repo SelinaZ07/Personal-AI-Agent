@@ -6,22 +6,23 @@
  * - Bottom: Full-width Google Sign-in action button with SVG brand mark & press feedback
  */
 
-import React, { useState } from 'react';
+import { Colors } from '@/constants/colors';
+import { supabase } from '@/lib/supabase';
+import { AiSparklesIcon } from '@hugeicons/core-free-icons';
+import { HugeiconsIcon } from '@hugeicons/react-native';
+import * as Linking from 'expo-linking';
+import { useRouter } from 'expo-router';
+import * as WebBrowser from 'expo-web-browser';
+import { useState } from 'react';
 import {
-  View,
-  Text,
-  StyleSheet,
-  Pressable,
   ActivityIndicator,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
-import { HugeiconsIcon } from '@hugeicons/react-native';
-import { AiSparklesIcon } from '@hugeicons/core-free-icons';
-import { Colors } from '@/constants/colors';
-import { useRouter } from 'expo-router';
-import { showToast } from '@/context/ToastContext';
-
 /**
  * 4-Color Official Google Brand SVG Icon
  */
@@ -50,9 +51,21 @@ export default function SignInScreen() {
   const [loading, setLoading] = useState(false);
   const router = useRouter();
 
-  const handleGoogleSignIn = () => {
-    showToast('Signed in successfully');
-    router.replace('/(tabs)/chat' as any);
+  const handleGoogleSignIn = async () => {
+    const redirectTo = Linking.createURL('auth/callback');
+    console.log("Redirect URL:", redirectTo);
+    const {data,error} = await supabase.auth.signInWithOAuth({
+      provider: 'google',
+      options: {
+        redirectTo,
+        skipBrowserRedirect: true
+      }
+    })
+
+    if (error) throw error;
+
+    await WebBrowser.openAuthSessionAsync(data.url!,redirectTo);
+
   };
 
   return (
