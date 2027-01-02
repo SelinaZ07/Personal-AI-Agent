@@ -16,6 +16,8 @@ import * as WebBrowser from 'expo-web-browser';
 import { useState } from 'react';
 import {
   ActivityIndicator,
+  Alert,
+  Platform,
   Pressable,
   StyleSheet,
   Text,
@@ -52,20 +54,47 @@ export default function SignInScreen() {
   const router = useRouter();
 
   const handleGoogleSignIn = async () => {
-    const redirectTo = Linking.createURL('auth/callback');
-    console.log("Redirect URL:", redirectTo);
-    const {data,error} = await supabase.auth.signInWithOAuth({
-      provider: 'google',
-      options: {
-        redirectTo,
-        skipBrowserRedirect: true
-      }
-    })
+    setLoading(true);
+    try {
+      const redirectTo = Linking.createURL('auth/callback');
+      console.log('Redirect URL:', redirectTo);
 
-    if (error) throw error;
+      // 1. Ask Supabase for the Google sign-in URL
+      const { data, error } = await supabase.auth.signInWithOAuth({
+        provider: 'google',
+        options: { redirectTo, skipBrowserRedirect: Platform.OS !== 'web' },
+      });
+      if (error) throw error;
 
-    await WebBrowser.openAuthSessionAsync(data.url!,redirectTo);
+      // On web, the whole page goes to Google and comes back to auth/callback.tsx
+      if (Platform.OS === 'web') return;
 
+      // 2. Open it, and wait for the browser to come back to the app
+      const result = await WebBrowser.openAuthSessionAsync(data.url!, redirectTo);
+      console.log('Auth result:', result.type);
+      if (result.type !== 'success') return; // closed, or never redirected back
+
+      // 3. Read the one-time code (or the error) from the returned URL
+      const params = new URL(result.url).searchParams;
+      const authError = params.get('error_description') ?? params.get('error');
+      if (authError) throw new Error(authError);
+      const code = params.get('code');
+      if (!code) throw new Error('No sign-in code was returned.');
+
+      // 4. Trade the code for a session, which Supabase saves on the device
+      const { error: sessionError } = await supabase.auth.exchangeCodeForSession(code);
+      if (sessionError) throw sessionError;
+
+      // 5. Leave the sign-in screen
+      router.replace('/(tabs)/chat');
+    } catch (e) {
+      const message = e instanceof Error ? e.message : String(e);
+      console.error('Google sign-in failed:', message);
+      if (Platform.OS === 'web') window.alert(`Sign-in failed: ${message}`);
+      else Alert.alert('Sign-in failed', message);
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
